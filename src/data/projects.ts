@@ -9,20 +9,22 @@ export type Metric = {
 export type Project = {
   /** Also the element id on /projects, so /projects#<slug> deep-links. */
   slug: string;
+  /** Normally cased, for alt text and aria-labels only (never rendered copy). */
+  name: string;
   title: string;
+  /** What kind of thing it is, under the title in the /projects list: "web app", "iOS app". */
+  type: string;
   dates: string;
   /** A recognition (e.g. a hackathon placing), shown as metadata under the title. */
   award?: string;
-  /** The card's one-liner: what it is, in a few words. */
-  blurb: string;
-  /** Strongest first: the card shows the first three, the rest sit in its details fold. */
+  /** The description paragraph on /projects: what it is, what i did, the result. */
+  summary: string;
+  /** Strongest first. /projects shows all of them. */
   metrics?: Metric[];
-  /** The detail, one fact per bullet. Shown inside the card's details fold. */
+  /** The detail, one fact per bullet. */
   highlights?: string[];
-  /** Main technologies first: the card shows the first `stackOnCard`, the rest sit in the fold. */
+  /** Main technologies first. */
   stack?: string[];
-  /** How many stack items the card face shows (default 4). */
-  stackOnCard?: number;
   liveUrl?: string;
   appStoreUrl?: string;
   repoUrl?: string;
@@ -40,16 +42,21 @@ export type Project = {
 // private (github.com/novruzoff/MyMeetings returns 404), so it ships
 // without one rather than with a 404.
 //
-// Order is deliberate (most significant first), not by date. Within each
-// project, metrics and stack are ordered strongest / most central first,
-// because the /projects card shows only the first few (see ProjectCard.astro).
+// Order is deliberate (most significant first), not by date; it's the order
+// of the /projects list. Within each project, metrics and stack are ordered
+// strongest / most central first.
+//
+// Screenshots for /projects live in src/assets/projects/<slug>.(png|jpg|webp),
+// outside this file (see ProjectPanel.astro).
 export const projects: Project[] = [
   {
     slug: "true-competency",
+    name: "True Competency",
     title: "true competency",
     dates: "sep 2025 — present",
-    blurb:
-      "cardiology training platform, built solo",
+    type: "web platform",
+    summary:
+      "a competency-tracking platform for interventional cardiology training. medical societies publish the standards, instructors assess trainees against them, and trainees build a verifiable record of what they've actually demonstrated. i'm the sole developer: i built it and run it in production, from the database and its row-level security to the dashboards and deployment. it's live with APSC in hong kong, with the IVUS module shipped and OCT in development.",
     metrics: [
       { value: "99.9%", label: "uptime" },
       { value: "five-figure", label: "APSC contract" },
@@ -76,9 +83,12 @@ export const projects: Project[] = [
   },
   {
     slug: "mindvista",
+    name: "MindVista",
     title: "mindvista",
     dates: "nov 2024 — present",
-    blurb: "McGill wellness platform, rebuilt off WordPress",
+    type: "website",
+    summary:
+      "a student wellness platform for McGill, run by a student club. i lead its 3-person dev team. we moved the site off legacy WordPress onto Next.js and Payload CMS, which took Lighthouse SEO from 54 to 92 and LCP from 7.9s to 3.2s, and cut infrastructure cost by 97%.",
     metrics: [
       { value: "−97%", label: "infrastructure cost" },
       { value: "54→92", label: "Lighthouse SEO" },
@@ -103,10 +113,12 @@ export const projects: Project[] = [
   },
   {
     slug: "penknife",
+    name: "Penknife",
     title: "penknife",
     dates: "2026",
-    blurb:
-      "native iOS toolkit, 10 on-device tools",
+    type: "iOS app",
+    summary:
+      "a free native iOS toolkit of 10 tools — link cleaning, JSON and JWT inspection, QR codes, photo metadata removal, and image, PDF and video tools — that run entirely on your phone. every tool works from Shortcuts and the share sheet, nothing leaves the device, and it ships with a \"Data Not Collected\" privacy label.",
     metrics: [
       { value: "10", label: "on-device tools" },
       { value: "12", label: "App Intents actions" },
@@ -120,17 +132,18 @@ export const projects: Project[] = [
       "180+ unit/UI tests (Swift Testing, XCTest) under Swift 6 strict concurrency.",
     ],
     stack: ["Swift 6", "SwiftUI", "App Intents", "Swift Testing", "XCTest"],
-    stackOnCard: 3,
     liveUrl: "/penknife",
     appStoreUrl: PENKNIFE_APP_STORE_URL,
   },
   {
     slug: "brim-ap-automation",
+    name: "Brim AP Automation",
     title: "brim AP automation",
     dates: "2026",
     award: "codejam 16 honourable mention (brim fintech challenge, McGill ECSESS)",
-    blurb:
-      "accounts-payable platform, led a 4-person team",
+    type: "web app",
+    summary:
+      "an accounts-payable platform built at codejam 16 for brim's fintech challenge, where it won an honourable mention. it takes an invoice from email or PDF all the way to a simulated payment, with an LLM extracting the details and fraud, tax and approval checks along the way. replaying 426 past invoices through it surfaced $16.8k that had been paid twice. i led the 4-person team and owned the data layer and most of the UI.",
     metrics: [
       { value: "$16.8k", label: "duplicate payments found" },
       { value: "426", label: "invoices replayed" },
@@ -138,7 +151,6 @@ export const projects: Project[] = [
       { value: "4", label: "person team" },
     ],
     highlights: [
-      "invoices come in by email or PDF and go through LLM extraction, fraud and tax controls, approvals, and simulated payment.",
       "led a 4-person team.",
       "replaying 426 past invoices found $16.8k paid twice.",
       "owned the data layer: an Alembic-versioned SQLAlchemy schema and a hash-chained audit log that detects any edit, insertion, or deletion.",
@@ -150,9 +162,12 @@ export const projects: Project[] = [
   },
   {
     slug: "ssmu-websites",
+    name: "SSMU websites",
     title: "SSMU websites",
     dates: "jul 2025 — may 2026",
-    blurb: "club websites for McGill's student society",
+    type: "websites",
+    summary:
+      "the students' society of McGill university hosts websites for its student clubs. i built 20 of them from scratch, each with its own branding and live under clubname.ssmu.ca, and kept 250+ others running, working with SSMU's system administrator on DNS, release pipelines and server infrastructure.",
     metrics: [
       { value: "20", label: "sites built" },
       { value: "250+", label: "sites maintained" },
@@ -165,9 +180,12 @@ export const projects: Project[] = [
   },
   {
     slug: "openrobotics",
+    name: "OpenRobotics",
     title: "openrobotics",
     dates: "jan 2026 — may 2026",
-    blurb: "JavaFX warehouse robot simulator",
+    type: "desktop app",
+    summary:
+      "a JavaFX simulator for fleets of warehouse robots, built by an 8-person team. i built the entire frontend: the screens and dialogs, a token-based stylesheet system that replaced a single 1,800-line theme.css, and editor features like drag, copy/paste and undo/redo for intersections, JSON results export and 10x playback.",
     metrics: [
       { value: "1,800", label: "line CSS split" },
       { value: "10x", label: "playback" },
@@ -185,9 +203,12 @@ export const projects: Project[] = [
   },
   {
     slug: "mymeetings",
+    name: "MyMeetings",
     title: "mymeetings",
     dates: "mar 2026 — may 2026",
-    blurb: "office-hours booking platform, McGill SCS competition",
+    type: "web app",
+    summary:
+      "an office-hours and meeting booking platform built for a McGill school of computer science competition. people book slots on public pages, request one-on-ones and vote in group meeting polls, with recurring slots set up in advance. under the hood: JWT auth in httpOnly cookies, McGill-domain email checks, role-based access, Resend emails, and an iCal export that reconciles two different scheduling schemas.",
     highlights: [
       "JWT auth in httpOnly cookies, McGill-domain validation and RBAC.",
       "recurring slots, group polls, and iCal export reconciling legacy and interval schemas.",

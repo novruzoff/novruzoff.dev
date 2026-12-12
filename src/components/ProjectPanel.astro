@@ -1,0 +1,388 @@
+---
+import type { ImageMetadata } from "astro";
+import { Picture } from "astro:assets";
+import type { Project } from "../data/projects";
+
+// One project's full panel on /projects (see CLAUDE.md, Document pages):
+//   1. the screenshot in a window frame shaped like the screenshot itself,
+//      whose top bar carries the type label and a ↗ link (App Store, else live)
+//   2. title, then date (and award) as metadata
+//   3. the description (project.summary), in Geist Sans
+//   4. every metric, as tiles
+//   5. every bullet (project.highlights), in Geist Sans
+//   6. the stack and the links
+// The page decides whether it's a tab panel or an accordion section;
+// this component only renders the content.
+type Props = {
+  project: Project;
+  /** The initially selected project: its screenshot loads eagerly. */
+  priority?: boolean;
+};
+const { project, priority = false } = Astro.props;
+
+// Screenshots are optional: src/assets/projects/<slug>.(png|jpg|jpeg|webp).
+// A missing file leaves the frame with a quiet "screenshot coming soon".
+const shots = import.meta.glob<{ default: ImageMetadata }>(
+  "../assets/projects/*.{png,jpg,jpeg,webp}",
+  { eager: true },
+);
+const shot = Object.entries(shots).find(([path]) =>
+  new RegExp(`/${project.slug}\\.(png|jpe?g|webp)$`).test(path),
+)?.[1].default;
+
+// The frame is as wide as the panel column allows: min(800px, what's left
+// beside the 300px sidebar) from 1024px, otherwise the page width minus its
+// side padding. Its height follows the screenshot: the <img> carries the
+// source's width and height, so the browser reserves the right box before
+// the file arrives (no layout shift) and shows the whole image, uncropped.
+// Variants go up to 2400w (an 800px frame at 2x needs 1600, a 3x phone
+// ~1030) and never past the source's own width.
+const sizes =
+  "(min-width: 1024px) min(800px, calc(100vw - 2 * clamp(16px, 2vw, 24px) - 300px - clamp(40px, 4vw, 72px))), calc(100vw - 2 * clamp(16px, 2vw, 24px))";
+const widths = shot
+  ? [480, 640, 800, 960, 1200, 1600, 2000, 2400].filter((w) => w < shot.width).concat(Math.min(shot.width, 2400))
+  : [];
+
+// The frame's ↗ link: the App Store listing for an app, otherwise the live
+// site, labelled with where it goes (the host, or this site's path).
+const barLink = project.appStoreUrl
+  ? { href: project.appStoreUrl, label: "App Store" }
+  : project.liveUrl
+    ? {
+        href: project.liveUrl,
+        label: project.liveUrl.startsWith("/")
+          ? `novruzoff.dev${project.liveUrl}`
+          : project.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""),
+      }
+    : undefined;
+
+// Every link the project has, in priority order. Lowercase labels, except
+// "App Store", which keeps Apple's casing (CLAUDE.md, Case).
+const links: { label: string; href: string }[] = [];
+if (project.caseStudyUrl) links.push({ label: "case study", href: project.caseStudyUrl });
+if (project.liveUrl) links.push({ label: "live", href: project.liveUrl });
+if (project.appStoreUrl) links.push({ label: "App Store", href: project.appStoreUrl });
+if (project.repoUrl) links.push({ label: "repo", href: project.repoUrl });
+
+// Off-site links open in a new tab; pages on this site (/penknife) don't.
+const target = (url: string) =>
+  /^https?:\/\//.test(url) ? { target: "_blank", rel: "noreferrer noopener" } : {};
+
+const metrics = project.metrics ?? [];
+const highlights = project.highlights ?? [];
+const stack = project.stack ?? [];
+---
+
+<figure class="pp-frame" style={shot ? `--shot-w: ${shot.width}px` : undefined}>
+  <div class="pp-bar">
+    <span class="pp-type">{project.type}</span>
+    {
+      barLink && (
+        <a class="pp-bar-link" href={barLink.href} {...target(barLink.href)}>{barLink.label}<span class="arrow" aria-hidden="true">↗</span></a>
+      )
+    }
+  </div>
+  <div class:list={["pp-screen", !shot && "is-empty"]}>
+    {
+      shot ? (
+        <Picture
+          src={shot}
+          alt={`Screenshot of ${project.name}`}
+          formats={["avif", "webp"]}
+          widths={widths}
+          sizes={sizes}
+          loading={priority ? "eager" : "lazy"}
+          fetchpriority={priority ? "high" : undefined}
+          decoding="async"
+        />
+      ) : (
+        <span class="pp-empty">screenshot coming soon</span>
+      )
+    }
+  </div>
+</figure>
+
+<div class="pp-head">
+  <h2 class="pp-title" id={`title-${project.slug}`}>{project.title}</h2>
+  <p class="pp-meta">
+    <span>{project.dates}</span>
+    {project.award && <span>{project.award}</span>}
+  </p>
+</div>
+
+<p class="pp-text pp-summary">{project.summary}</p>
+
+{
+  metrics.length > 0 && (
+    <ul class="pp-metrics">
+      {metrics.map((m) => (
+        <li>
+          <span class="pp-value">{m.value}</span>
+          <span class="pp-label">{m.label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  highlights.length > 0 && (
+    <ul class="pp-bullets">
+      {highlights.map((line) => (
+        <li class="pp-text">{line}</li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  (stack.length > 0 || links.length > 0) && (
+    <div class="pp-foot">
+      {stack.length > 0 && (
+        <ul class="pp-stack" aria-label="Stack">
+          {stack.map((tech) => (
+            <li>{tech}</li>
+          ))}
+        </ul>
+      )}
+      {links.length > 0 && (
+        <ul class="pp-links">
+          {links.map((link) => (
+            <li>
+              {/* Label on the <a> line: whitespace would gap the arrow. */}
+              <a href={link.href} {...target(link.href)} aria-label={`${project.name}: ${link.label}`}>{link.label}<span class="arrow" aria-hidden="true">↗</span></a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+<style>
+  /* ── Screenshot frame ─────────────────────────────────── */
+
+  /* A plain window: the panels' 0.5px frame, a thin top bar, and the
+     screen. 800px at most so the title stays near the first screen, and
+     never wider than the screenshot itself (--shot-w, its pixel width), so
+     a small source isn't stretched. */
+  .pp-frame {
+    display: flex;
+    flex-direction: column;
+    max-width: min(800px, var(--shot-w, 800px));
+    border: 0.5px solid var(--border-subtle);
+    border-radius: 6px;
+  }
+
+  .pp-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 30px;
+    padding-inline: 12px;
+    border-bottom: 0.5px solid var(--border-subtle);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .pp-type {
+    color: var(--text-tertiary);
+    white-space: nowrap;
+  }
+  /* --accent, hover --text-primary, like every accent link. 6px of block
+     padding makes the target 27px tall (WCAG 2.5.8). */
+  .pp-bar-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding-block: 6px;
+    color: var(--accent);
+    white-space: nowrap;
+    transition: color 180ms var(--ease-out-expo);
+  }
+
+  /* The frame's radius, inside its 0.5px border. Clipping here, not on
+     the frame, so the bar link's focus ring isn't cut off. */
+  .pp-screen {
+    background: var(--bg-elevated);
+    border-radius: 0 0 5.5px 5.5px;
+    overflow: hidden;
+  }
+  /* The screenshot at the frame's width and its own aspect ratio (from its
+     width/height attributes): the whole image, never cropped. */
+  .pp-screen :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* No screenshot: a 16:10 placeholder. */
+  .pp-screen.is-empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+  }
+  /* Same treatment as the homepage's missing-media label. --text-tertiary
+     on --bg-elevated: 4.93:1. */
+  .pp-empty {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Title and metadata ───────────────────────────────── */
+
+  .pp-head {
+    margin-top: 28px;
+  }
+  .pp-title {
+    font-size: clamp(28px, 3vw, 32px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+  .pp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-tertiary);
+  }
+  .pp-meta span:not(:last-child)::after {
+    content: "·";
+    content: "·" / "";
+    margin-inline: 8px;
+  }
+
+  /* ── Description and bullets: Geist Sans ──────────────── */
+
+  /* 16px / 1.55 at 88% white (14.79:1 on the page). Geist averages 0.458em
+     per character over this copy, so 32em holds ~70 characters a line. */
+  .pp-text {
+    max-width: 32em;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+    text-wrap: pretty;
+  }
+  .pp-summary {
+    margin-top: 16px;
+  }
+
+  /* ── Metrics: every tile, in one wrapping row ─────────── */
+
+  /* Values --accent on --bg-elevated (5.10:1); labels --text-secondary
+     on it (6.12:1). */
+  .pp-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .pp-metrics li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 120px;
+    padding: 12px 14px;
+    border: 0.5px solid var(--border-subtle);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+  }
+  .pp-value {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pp-label {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+  }
+
+  /* Bullets with a hanging, decorative "-" (never announced). */
+  .pp-bullets {
+    margin-top: 24px;
+  }
+  .pp-bullets li {
+    position: relative;
+    padding-left: 1.25em;
+  }
+  .pp-bullets li + li {
+    margin-top: 10px;
+  }
+  .pp-bullets li::before {
+    content: "-";
+    content: "-" / "";
+    position: absolute;
+    left: 0;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Stack and links ──────────────────────────────────── */
+
+  .pp-foot {
+    max-width: 800px;
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 0.5px solid var(--border-subtle);
+  }
+  /* "·" after each item but the last, so a wrapped line never starts with
+     a separator. Decorative: not announced. */
+  .pp-stack {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .pp-stack li:not(:last-child)::after {
+    content: "·";
+    content: "·" / "";
+    margin-inline: 8px;
+    color: var(--text-tertiary);
+  }
+
+  /* 6px of block padding: each link is ~31px tall (WCAG 2.5.8). */
+  .pp-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .pp-links a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding-block: 6px;
+    color: var(--accent);
+    transition: color 180ms var(--ease-out-expo);
+  }
+  .pp-links a:focus-visible,
+  .pp-bar-link:focus-visible {
+    color: var(--text-primary);
+  }
+  @media (hover: hover) {
+    .pp-links a:hover,
+    .pp-bar-link:hover {
+      color: var(--text-primary);
+    }
+    .pp-links a:hover .arrow,
+    .pp-bar-link:hover .arrow {
+      transform: translate(2px, -2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pp-links a:hover .arrow,
+    .pp-bar-link:hover .arrow {
+      transform: none;
+    }
+  }
+</style>

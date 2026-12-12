@@ -1,11 +1,16 @@
 ---
-// /projects: one compact card per project (ProjectCard), in projects.ts
-// order, on a full-width grid. Each card is deep-linkable at
-// /projects#<slug> (/resume links into these). The only JS is the tiny
-// inline script at the end, which opens the targeted card's details.
+// /projects: vertical tabs from 1024px (a sticky sidebar listing every
+// project, the selected one's full panel beside it), an accordion below
+// (each project's panel opens under its own row, one at a time). See
+// CLAUDE.md, Document pages.
+//
+// Everything is in the HTML: without JS the sidebar is a plain list of
+// in-page links and every project is a stacked section, all readable.
+// The inline script at the end turns that into tabs or an accordion.
+// /projects#<slug> selects that project (the /resume links rely on it).
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
-import ProjectCard from "../components/ProjectCard.astro";
+import ProjectPanel from "../components/ProjectPanel.astro";
 import Footer from "../components/Footer.astro";
 import { projects } from "../data/projects";
 ---
@@ -25,60 +30,300 @@ import { projects } from "../data/projects";
       <p class="meta mono">{projects.length} projects · what i built, the stack, the numbers</p>
     </header>
 
-    <div class="project-grid">
-      {projects.map((project) => <ProjectCard project={project} />)}
-    </div>
-  </main>
+    <div class="pj" data-pj>
+      <nav class="pj-side" aria-label="Projects">
+        <ul class="pj-tabs">
+          {
+            projects.map((p) => (
+              <li>
+                <a class="pj-tab" id={`tab-${p.slug}`} href={`#${p.slug}`}>
+                  <span class="pj-name">{p.title}</span>
+                  <span class="pj-type">{p.type}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
 
-  {/* Landing on /projects#<slug> (e.g. from a /resume link): open that card's
-      details and bring it into view (its scroll-margin clears the sticky
-      header). Runs before the browser's own fragment scroll, and again on
-      in-page hash changes. Inline and unminified on purpose: it's tiny. */}
-  <script is:inline>
-    (function () {
-      function openTarget() {
-        var card = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        var details = card && card.querySelector("details");
-        if (!details) return;
-        details.open = true;
-        card.scrollIntoView();
-      }
-      openTarget();
-      addEventListener("hashchange", openTarget);
-    })();
-  </script>
+      <div class="pj-panels">
+        {
+          projects.map((p, i) => (
+            <section class="pj-item" id={p.slug}>
+              {/* The accordion row (under 1024px). Hidden until the script
+                  runs: without JS there's nothing to expand. */}
+              <h2 class="pj-acc-h" hidden>
+                <button
+                  class="pj-acc"
+                  id={`acc-${p.slug}`}
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls={`panel-${p.slug}`}
+                >
+                  <span class="pj-name">{p.title}</span>
+                  <span class="pj-type">{p.type}</span>
+                </button>
+              </h2>
+              <div class="pj-panel" id={`panel-${p.slug}`}>
+                <ProjectPanel project={p} priority={i === 0} />
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+
+    {/* Tabs (≥1024px) or accordion (<1024px) over the same panels; one
+        project is selected at a time (`cur`; -1 is "all closed", which only
+        the accordion allows). From 1024px the sidebar is an ARIA vertical
+        tablist with a roving tabindex: arrows, Home and End move and select.
+        Selecting replaces the URL's hash (#slug) without scrolling or adding
+        history; a #slug on load or on hashchange selects and scrolls to it.
+        It runs right after the markup, before first paint, so the stacked
+        no-JS layout never flashes. Inline and unminified: it's small. */}
+    <script is:inline>
+      (function () {
+        var root = document.querySelector("[data-pj]");
+        var list = root.querySelector(".pj-tabs");
+        var all = function (s) { return [].slice.call(root.querySelectorAll(s)); };
+        var tabs = all(".pj-tab"), accs = all(".pj-acc"), panels = all(".pj-panel"), items = all(".pj-item");
+        var wide = matchMedia("(min-width: 1024px)");
+        var still = matchMedia("(prefers-reduced-motion: reduce)");
+        var cur = 0;
+
+        list.setAttribute("role", "tablist");
+        list.setAttribute("aria-orientation", "vertical");
+        tabs.forEach(function (t, i) {
+          t.parentNode.setAttribute("role", "presentation");
+          t.setAttribute("role", "tab");
+          t.setAttribute("aria-controls", panels[i].id);
+        });
+        accs.forEach(function (a) { a.parentNode.hidden = false; });
+        root.setAttribute("data-js", "");
+
+        function render() {
+          var w = wide.matches;
+          if (w && cur < 0) cur = 0;
+          panels.forEach(function (p, i) {
+            var on = i === cur;
+            p.hidden = !on;
+            p.setAttribute("role", w ? "tabpanel" : "region");
+            p.setAttribute("aria-labelledby", (w ? tabs : accs)[i].id);
+            if (w) p.tabIndex = 0; else p.removeAttribute("tabindex");
+            tabs[i].setAttribute("aria-selected", on);
+            tabs[i].tabIndex = on ? 0 : -1;
+            accs[i].setAttribute("aria-expanded", on);
+          });
+        }
+
+        function show(i, fromUrl) {
+          if (i === cur) return;
+          cur = i;
+          render();
+          if (!fromUrl) history.replaceState(null, "", i < 0 ? location.pathname + location.search : "#" + items[i].id);
+          if (i >= 0 && !still.matches) panels[i].animate({ opacity: [0, 1] }, { duration: 150, easing: "ease-out" });
+        }
+
+        function fromHash() {
+          var id = decodeURIComponent(location.hash.slice(1));
+          for (var i = 0; i < items.length; i++) if (items[i].id === id) return i;
+          return -1;
+        }
+
+        tabs.forEach(function (t, i) {
+          t.addEventListener("click", function (e) {
+            e.preventDefault();
+            show(i);
+            // Switching from far down a long panel: bring the new one's top back.
+            if (items[i].getBoundingClientRect().top < 76) items[i].scrollIntoView();
+          });
+        });
+
+        list.addEventListener("keydown", function (e) {
+          var n = tabs.length, i = tabs.indexOf(document.activeElement), j;
+          if (i < 0) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowRight") j = (i + 1) % n;
+          else if (e.key === "ArrowUp" || e.key === "ArrowLeft") j = (i - 1 + n) % n;
+          else if (e.key === "Home") j = 0;
+          else if (e.key === "End") j = n - 1;
+          else if (e.key === " ") j = i;
+          else return;
+          e.preventDefault();
+          tabs[j].focus();
+          show(j);
+        });
+
+        // Opening a row closes the one above it, which would pull this row
+        // up the screen: scroll by the difference so it stays put.
+        accs.forEach(function (a, i) {
+          a.addEventListener("click", function () {
+            var top = a.getBoundingClientRect().top;
+            show(i === cur ? -1 : i);
+            scrollBy(0, a.getBoundingClientRect().top - top);
+          });
+        });
+
+        var start = fromHash();
+        cur = start < 0 ? 0 : start;
+        render();
+        if (start >= 0) items[start].scrollIntoView();
+
+        addEventListener("hashchange", function () {
+          var i = fromHash();
+          if (i < 0) return;
+          show(i, true);
+          items[i].scrollIntoView();
+        });
+        wide.addEventListener("change", render);
+      })();
+    </script>
+  </main>
 
   <Footer />
 </Layout>
 
 <style>
-  /* The one block on a document page that uses the full width (the rest
-     are capped at --measure). 1 column on phones, 2 on tablets, 3 on
-     laptops, 4 on very wide screens. align-items: start, so opening one
-     card's details doesn't stretch the others in its row. */
-  .doc > .project-grid {
+  /* The tabs use the full page width (other document blocks stop at
+     --measure); the panel's own content is capped inside it. */
+  .doc > .pj {
     max-width: none;
   }
-  .project-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 12px;
-    margin-top: clamp(16px, 3vw, 24px);
+  .pj {
+    margin-top: clamp(24px, 4vw, 40px);
   }
-  @media (min-width: 640px) {
-    .project-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  /* ── Sidebar (≥1024px) ────────────────────────────────── */
+
+  .pj-side {
+    display: none;
+  }
+
+  /* Each row: title over type, separated by hairlines. The selected one
+     is --text-primary with a 2px --accent line under it (5.41:1: it's the
+     only cue for the state besides colour, so it needs 3:1). */
+  .pj-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 0 13px;
+    border-bottom: 0.5px solid var(--border-subtle);
+  }
+  .pj-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -0.5px;
+    left: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .pj-name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    transition: color 180ms var(--ease-out-expo);
+  }
+  .pj-type {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .pj-tab[aria-selected="true"] .pj-name,
+  .pj-acc[aria-expanded="true"] .pj-name,
+  .pj-tab:focus-visible .pj-name,
+  .pj-acc:focus-visible .pj-name {
+    color: var(--text-primary);
+  }
+  @media (hover: hover) {
+    .pj-tab:hover .pj-name,
+    .pj-acc:hover .pj-name {
+      color: var(--text-primary);
     }
   }
+
   @media (min-width: 1024px) {
-    .project-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .pj {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      column-gap: clamp(40px, 4vw, 72px);
+      align-items: start;
+    }
+    /* Sticky under the 52px header, 24px clear of it. */
+    .pj-side {
+      display: block;
+      position: sticky;
+      top: 76px;
+    }
+    .pj-tabs {
+      border-top: 0.5px solid var(--border-subtle);
+    }
+    /* The accordion rows exist only below 1024px. */
+    .pj-acc-h {
+      display: none;
+    }
+    /* No JS: every project stacked beside the sidebar. */
+    .pj:not([data-js]) .pj-item + .pj-item {
+      margin-top: 64px;
+      padding-top: 64px;
+      border-top: 0.5px solid var(--border-subtle);
     }
   }
-  @media (min-width: 1600px) {
-    .project-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  /* ── Accordion (<1024px) ──────────────────────────────── */
+
+  @media (max-width: 1023px) {
+    .pj-panels {
+      border-top: 0.5px solid var(--border-subtle);
     }
+    .pj-item {
+      border-bottom: 0.5px solid var(--border-subtle);
+    }
+    /* No JS: each project is a plain section. */
+    .pj:not([data-js]) .pj-item {
+      padding-block: 32px;
+    }
+    .pj[data-js] .pj-panel {
+      padding: 4px 0 36px;
+    }
+    /* The row already names the project; the panel's own title would
+       repeat it right below. */
+    .pj[data-js] .pj-panel :global(.pp-title) {
+      display: none;
+    }
+    .pj[data-js] .pj-panel :global(.pp-head) {
+      margin-top: 20px;
+    }
+  }
+
+  /* Title over type, with a decorative +/− (the state is aria-expanded).
+     14px of block padding: each row is ~67px tall. */
+  .pj-acc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    width: 100%;
+    padding: 14px 0;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pj-acc .pj-name,
+  .pj-acc .pj-type {
+    grid-column: 1;
+  }
+  .pj-acc::after {
+    content: "+";
+    content: "+" / "";
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 16px;
+    color: var(--text-tertiary);
+  }
+  .pj-acc[aria-expanded="true"]::after {
+    content: "−";
+    content: "−" / "";
   }
 </style>

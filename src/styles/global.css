@@ -83,6 +83,45 @@
   line-gap-override: 0%;
 }
 
+/* Geist Sans (same OFL package, license in public/fonts/geist-mono-OFL.txt,
+   which is the family's one license) is used in one place only: the
+   /projects description, bullets and metric labels (ProjectPanel.astro).
+   400 and 500, subset to exactly the mono subset's characters, so the
+   unicode-range is the same. A face no page uses is never downloaded. */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/geist-sans-400.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+00E9, U+2013,
+    U+2014, U+2018, U+2019, U+201C, U+201D, U+2026, U+2192, U+2197, U+2212;
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/geist-sans-500.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+00E9, U+2013,
+    U+2014, U+2018, U+2019, U+201C, U+201D, U+2026, U+2192, U+2197, U+2212;
+}
+
+/* Metric-matched sans fallback, so the swap to Geist doesn't reflow the
+   /projects text. size-adjust is the ratio of the two fonts' advance
+   widths summed over the project copy itself (Geist 0.458em per
+   character on average): Arial and its metric clone Liberation Sans
+   105.19%. The vertical overrides are Geist's (ascent 1.005em, descent
+   0.295em, no line gap) divided by it. One face: a 500 falls back to it. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 105.19%;
+  ascent-override: 95.54%;
+  descent-override: 28.04%;
+  line-gap-override: 0%;
+}
+
 /* Tokens are defined once. Colors live in :root below; `@theme inline`
    only maps Tailwind utility names onto them (text-text-primary →
    var(--text-primary)), so no value is repeated. */
@@ -106,14 +145,23 @@
   --color-accent-border: var(--accent-border);
 }
 
-/* One font family. `--font-*: initial` drops Tailwind's default sans and
-   serif stacks (and their utilities), and --default-font-family points
-   preflight's html rule at the mono stack too. */
+/* Mono everywhere; Geist Sans only for the /projects description text.
+   `--font-*: initial` drops Tailwind's default stacks (and their
+   utilities), and --default-font-family points preflight's html rule at
+   the mono stack too. */
 @theme {
   --font-*: initial;
   --font-mono: "Geist Mono", "Geist Mono Fallback", "Geist Mono Fallback Consolas",
     ui-monospace, monospace;
   --default-font-family: var(--font-mono);
+}
+
+/* Geist Sans's stack. `static` because Tailwind only emits theme variables
+   that this file uses, and the one user is a component's scoped style
+   (ProjectPanel.astro), which it doesn't see: without it, var(--font-sans)
+   would resolve to nothing. */
+@theme static {
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {

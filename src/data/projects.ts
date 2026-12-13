@@ -43,7 +43,7 @@ export type Project = {
 // private (github.com/novruzoff/MyMeetings returns 404), so it ships
 // without one rather than with a 404.
 //
-// Order is deliberate (most significant first), not by date; it's the order
+// Order is deliberate (Murad's choice), not by date; it's the order
 // of the /projects list. Within each project, metrics and stack are ordered
 // strongest / most central first.
 //

@@ -37,7 +37,7 @@ import { projects } from "../data/projects";
             projects.map((p) => (
               <li>
                 <a class="pj-tab" id={`tab-${p.slug}`} href={`#${p.slug}`}>
-                  <span class="pj-name">{p.title}</span>
+                  <span class="pj-name">{p.name}</span>
                   <span class="pj-type">{p.type}</span>
                 </a>
               </li>
@@ -60,7 +60,7 @@ import { projects } from "../data/projects";
                   aria-expanded="false"
                   aria-controls={`panel-${p.slug}`}
                 >
-                  <span class="pj-name">{p.title}</span>
+                  <span class="pj-name">{p.name}</span>
                   <span class="pj-type">{p.type}</span>
                 </button>
               </h2>

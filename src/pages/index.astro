@@ -136,8 +136,7 @@ const PHOTO_B_CROPS: PanelCrop[] = [
         <div class="panel panel-text panel-greet" style="--i: 1">
           <h1 class="display">
             <span>hi.</span>
-            <span>i'm murad,</span>
-            <span>a.k.a novruzoff,</span>
+            <span>I'm Murad (@novruzoff),</span>
             <span>a software engineer in canada.</span>
           </h1>
         </div>
@@ -381,17 +380,22 @@ const PHOTO_B_CROPS: PanelCrop[] = [
     flex-direction: column;
     padding: 16px;
   }
-  /* Panel text fills the panel's width, like jonahseguin.com. 16.5cqi was set
-     for a 9-character longest word at ~87.5% of the inner width (Geist Mono at
-     -0.01em is 0.59em per character: 9 × 0.59 × 16.5 = 87.6%). The current
-     longest word is "novruzoff," (10 characters), which spans 97.4%: still
-     inside the padding (16.9cqi would be 100%). cqi is the panel's content
-     box, i.e. inside the padding.
-     Same value in every layout; the clamp keeps it from getting tiny on
-     narrow columns or huge on very wide ones (it caps at 64px from ~2400px-
-     wide screens). The locked 2×2 also caps it by height (below). */
+  /* Panel text fills the panel's width, like jonahseguin.com. Each panel's
+     size is set by its longest word that can't wrap (Geist Mono at -0.01em is
+     0.59em per character; cqi is the panel's content box, inside the
+     padding):
+     - greeting: "(@novruzoff)," (13 characters) at 12.7cqi spans
+       13 × 0.59 × 12.7 = 97.4% of the inner width (13cqi would be 100%).
+       That word is the hard limit: the greeting can't get bigger unless the
+       copy gets a shorter longest word.
+     - statement: "websites," (9 characters) at 16.5cqi spans 87.6%.
+     The clamp keeps it from getting tiny on narrow columns or huge on very
+     wide ones (64px from ~2400px-wide screens). The 16px floor sits under
+     the narrowest greeting's 12.7cqi (18.2px, four columns at 768px
+     landscape), so the floor never pushes the long word past the panel.
+     The locked 2×2 also caps both by height (below). If the copy changes,
+     re-measure. */
   .display {
-    font-size: clamp(20px, 16.5cqi, 64px);
     font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.01em;
@@ -399,6 +403,12 @@ const PHOTO_B_CROPS: PanelCrop[] = [
   }
   .display span {
     display: block;
+  }
+  .panel-greet .display {
+    font-size: clamp(16px, 12.7cqi, 64px);
+  }
+  .panel-statement .display {
+    font-size: clamp(16px, 16.5cqi, 64px);
   }
 
   /* The two text panels are an inverted pair (--panel-dark / --panel-muted,
@@ -531,17 +541,23 @@ const PHOTO_B_CROPS: PanelCrop[] = [
   /* ── Locked 2×2: cap the text by height too ───────────────
      Here the panels are width-sized but their height is half the
      viewport, so width-sized text can run past the panel's bottom. The
-     greeting wraps to at most 7 lines at 16.5cqi (its four spans force at
-     least 4), at line-height 1.12, in an inner height of
-     (100vh − 139px − 12px) / 2 − 37px = 50vh − 112.6px:
-     7 × 1.12 × size ≤ 50vh − 112.6px → size ≤ 6.38vh − 14.4px (6.35vh −
-     15px with slack). Without it 768×1024 overflowed by 21px. The 2×2 is
-     640–767px wide, or 768–1023px in portrait; 768–1023px landscape is the
-     four-column layout. */
+     inner height is (100vh − 139px − 12px) / 2 − 37px = 50vh − 112.6px,
+     and N lines at line-height 1.12 need N × 1.12 × size of it:
+     - greeting, 6 lines at 12.7cqi (~13 characters a line: "hi." /
+       "I'm Murad" / "(@novruzoff)," / "a software" / "engineer in" /
+       "canada.") → size ≤ 7.44vh − 16.8px (7.4vh − 17px with slack)
+     - statement, 5 lines at 16.5cqi (~10 a line: "i build" / "apps," /
+       "websites," / "and other" / "software.") → size ≤ 8.93vh − 20.1px
+       (8.9vh − 21px with slack)
+     The 2×2 is 640–767px wide, or 768–1023px in portrait; 768–1023px
+     landscape is the four-column layout. */
   @media (min-width: 640px) and (max-width: 767px) and (min-height: 640px),
     (min-width: 768px) and (max-width: 1023px) and (orientation: portrait) and (min-height: 640px) {
-    .display {
-      font-size: clamp(20px, min(16.5cqi, 6.35vh - 15px), 64px);
+    .panel-greet .display {
+      font-size: clamp(16px, min(12.7cqi, 7.4vh - 17px), 64px);
+    }
+    .panel-statement .display {
+      font-size: clamp(16px, min(16.5cqi, 8.9vh - 21px), 64px);
     }
   }
 

@@ -28,7 +28,7 @@ const CHECK_ONLY = process.argv.includes("--check");
 const NAV = ["projects", "resume", "contact"];
 // src/pages/index.astro, the greeting and statement panels
 // One entry per <span> in the greeting's <h1>; each starts a new line on the card too.
-const HOME_GREETING = ["hi.", "i'm murad,", "a.k.a novruzoff,", "a software engineer in canada."];
+const HOME_GREETING = ["hi.", "I'm Murad (@novruzoff),", "a software engineer in canada."];
 const HOME_STATEMENT = "i build apps, websites, and other software.";
 // src/pages/contact.astro: the lead line, EMAIL, and the profiles' display values
 const CONTACT_LINE = "open to internships, contract work, and interesting problems.";

@@ -9,8 +9,9 @@ export type Metric = {
 export type Project = {
   /** Also the element id on /projects, so /projects#<slug> deep-links. */
   slug: string;
-  /** Normally cased, for alt text and aria-labels only (never rendered copy). */
+  /** Normally cased display name: the /projects list and panel title, alt text, aria-labels. */
   name: string;
+  /** Lowercase, for everywhere else (the /resume links, the social card). */
   title: string;
   /** What kind of thing it is, under the title in the /projects list: "web app", "iOS app". */
   type: string;

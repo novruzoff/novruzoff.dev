@@ -1,13 +1,14 @@
 ---
 // /resume: a list with a hover preview (see CLAUDE.md, Document pages).
-//   intro: the heading, the about paragraph, and "Download PDF ↓" when
-//          public/murad-novruzov-resume.pdf exists
+//   top: the heading, the about paragraph, and "Download PDF ↓" when
+//          public/murad-novruzov-resume.pdf exists; from 1024px, Education
+//          beside the paragraph in the panel column
 //   experience: from 1024px, a list of roles on the left (company, years)
 //          and a sticky panel on the right with the active role's title,
 //          company · dates · location, bullets and project link. Hover or
 //          focus picks the role (tabs). Below 1024px each row is an
 //          accordion that opens the same details underneath it.
-//   skills and education: rows in the list's style, no interaction.
+//   skills: rows in the list's style, no interaction.
 // Without JS every role is a row with its details right under it. The
 // interaction is the shared tabs script (src/scripts/tabs.js) with
 // data-tabs-hover; /projects runs the same one with data-tabs-hash.
@@ -53,8 +54,16 @@ const roles = experience.map((entry) => {
   <Header />
 
   <main class="wrap doc">
+    {/* The top of the page: the heading, then the about paragraph and, from
+        1024px, Education beside it in the panel column, level with the
+        paragraph. Source order (heading, about, education) is the phone
+        order too. */}
+    <div class="cv-top">
     <header class="doc-head cv-intro">
       <h1>Resume</h1>
+    </header>
+
+    <div class="cv-intro-body">
       <p class="cv-about">
         I'm Murad Novruzov, a.k.a. novruzoff, a software developer in Montreal,
         born and raised in Baku. I'm in my final year of computer science at <a
@@ -72,7 +81,17 @@ const roles = experience.map((entry) => {
           <a class="cv-pdf" href={RESUME_PDF_URL} download>Download PDF<span aria-hidden="true"> ↓</span></a>
         )
       }
-    </header>
+    </div>
+
+    <section class="cv-edu-section" aria-labelledby="education">
+      <SectionHeader label="Education" id="education" />
+      <div class="cv-edu">
+        <p class="cv-name cv-edu-school">{education.school}</p>
+        <p class="cv-role">{education.degree}</p>
+        <p class="cv-edu-dates">{education.dates}</p>
+      </div>
+    </section>
+    </div>
 
     <section class="cv-xp" aria-labelledby="experience">
       <div class="cv-grid" data-tabs data-tabs-hover>
@@ -147,7 +166,7 @@ const roles = experience.map((entry) => {
       </div>
     </section>
 
-    {/* Skills and education: the list's row style, in the list's column. */}
+    {/* Skills: the list's row style, in the list's column. */}
     <div class="cv-lower">
       <section class="cv-section" aria-labelledby="skills">
         <SectionHeader label="Skills" id="skills" />
@@ -168,17 +187,6 @@ const roles = experience.map((entry) => {
           }
         </dl>
       </section>
-
-      <section class="cv-section" aria-labelledby="education">
-        <SectionHeader label="Education" id="education" />
-        <div class="cv-edu">
-          <div class="cv-edu-main">
-            <span class="cv-edu-degree">{education.degree}</span>
-            <span class="cv-edu-school">{education.school}</span>
-          </div>
-          <span class="cv-years">{education.dates}</span>
-        </div>
-      </section>
     </div>
 
     {/* Inlined (comment lines stripped) so it runs right after the markup,
@@ -191,20 +199,23 @@ const roles = experience.map((entry) => {
 
 <style>
   /* ── Columns ──────────────────────────────────────────────
-     From 1024px the experience block, skills and education share one
-     column grid: the list (and the rows below it) on the left, the sticky
-     panel on the right. Equal halves up to 1440px; from there the list
+     From 1024px the top (intro | education), the experience block and
+     skills share one column grid: the about paragraph, the list and the
+     rows below it on the left; education and the sticky panel on the
+     right. Equal halves up to 1440px; from there the list
      stops at 640px so a role's years never drift far from its name, and
      the panel takes the rest (its text is capped at ~70 characters). */
   .doc > .cv-xp {
     max-width: none;
   }
+  .cv-top,
   .cv-xp,
   .cv-lower {
     --cv-cols: minmax(0, 1fr) minmax(0, 1fr);
     --cv-gap: clamp(40px, 4vw, 72px);
   }
   @media (min-width: 1440px) {
+    .cv-top,
     .cv-xp,
     .cv-lower {
       --cv-cols: minmax(0, 640px) minmax(0, 1fr);
@@ -220,9 +231,11 @@ const roles = experience.map((entry) => {
 
   /* Geist Sans at 16px / 1.55, 88% white (14.79:1), 32em ≈ 70 characters,
      the same reading text as the /projects descriptions. */
+  .cv-intro-body {
+    margin-top: 16px;
+  }
   .cv-about {
     max-width: 32em;
-    margin-top: 16px;
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.55;
@@ -387,8 +400,34 @@ const roles = experience.map((entry) => {
 
   @media (min-width: 1024px) {
     .cv-grid,
+    .doc > .cv-top,
     .doc > .cv-lower {
       max-width: none;
+    }
+    /* Heading over the about paragraph on the left; Education in the
+       panel column, its label level with the paragraph's first line. */
+    .cv-top {
+      display: grid;
+      grid-template-columns: var(--cv-cols);
+      column-gap: var(--cv-gap);
+      row-gap: 16px;
+      align-items: start;
+    }
+    .cv-intro {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .cv-intro-body {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: 0;
+    }
+    /* .cv-top > raises it over the phone margin declared further down. */
+    .cv-top > .cv-edu-section {
+      grid-column: 2;
+      grid-row: 2;
+      max-width: 720px;
+      margin-top: 0;
     }
     .cv-grid[data-js] {
       display: grid;
@@ -428,7 +467,7 @@ const roles = experience.map((entry) => {
       border-radius: 6px;
     }
 
-    /* Skills and education sit in the list's column. */
+    /* Skills sit in the list's column. */
     .cv-lower {
       display: grid;
       grid-template-columns: var(--cv-cols);
@@ -448,13 +487,10 @@ const roles = experience.map((entry) => {
     }
   }
 
-  /* ── Skills and education ─────────────────────────────── */
+  /* ── Skills ───────────────────────────────────────────── */
 
   .cv-lower {
     margin-top: clamp(40px, 6vw, 64px);
-  }
-  .cv-section + .cv-section {
-    margin-top: clamp(40px, 6vw, 56px);
   }
   .cv-skills {
     border-top: 0.5px solid var(--border-subtle);
@@ -498,36 +534,28 @@ const roles = experience.map((entry) => {
     color: var(--text-tertiary);
   }
 
-  /* One row: degree over school, the date on the right. */
-  .cv-edu {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-    align-items: baseline;
-    padding: 16px 0 14px;
-    border-top: 0.5px solid var(--border-subtle);
-    border-bottom: 0.5px solid var(--border-subtle);
+  /* ── Education (the top of the page) ─────────────────────
+     Below 1024px it follows the about paragraph; from 1024px it sits
+     beside it. The school in the experience rows' company style, in
+     --accent (5.41:1); the degree like the panel's job title; the date
+     small and secondary. */
+  .cv-edu-section {
+    margin-top: clamp(40px, 6vw, 56px);
   }
-  .cv-edu-main {
+  .cv-edu {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-  .cv-edu-degree {
-    font-size: clamp(24px, 1.6vw + 16px, 32px);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
+    padding-top: 16px;
   }
   .cv-edu-school {
-    font-size: 14px;
-    color: var(--text-secondary);
+    color: var(--accent);
   }
-  @media (max-width: 479px) {
-    .cv-edu {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 6px;
-    }
+  .cv-edu .cv-role {
+    margin-top: 8px;
+  }
+  .cv-edu-dates {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
   }
 </style>

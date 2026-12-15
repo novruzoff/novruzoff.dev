@@ -11,6 +11,9 @@ type Props = {
   personSchema?: boolean;
   /** App Store app ID; adds Safari's Smart App Banner. Penknife pages only. */
   appStoreId?: string;
+  /** Preload Geist Sans 400: pages whose first screen has Geist Sans text
+      (/projects, /resume). */
+  preloadSans?: boolean;
 };
 
 // The og:image alt describes public/og.png: a miniature of the home page's
@@ -22,6 +25,7 @@ const {
   ogImageAlt = "Three panels in monospace type: a dark navy panel reading “hi. I'm Murad (@novruzoff), a software engineer in canada.” in muted blue, a navy and blue gradient, and “i build apps, websites, and other software.” in navy on a muted blue panel.",
   personSchema = true,
   appStoreId,
+  preloadSans = false,
 } = Astro.props;
 
 // build.format 'file' reports pages as /index.html and /penknife/privacy.html.
@@ -76,8 +80,13 @@ const personSchemaJson = JSON.stringify({
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    {/* Geist Mono is the only font. Just the 600 weight is preloaded: it
-        carries the large display text. 400 is found through global.css. */}
+    {/* Geist Mono 600 is preloaded everywhere: it carries the large display
+        text. Mono 400 is found through global.css (its fallback is
+        metric-matched to the character, so a late swap can't reflow).
+        Geist Sans 400 is preloaded only where its text is on the first
+        screen: its Arial fallback can't match it word for word, and a late
+        swap rewrapped the /resume about paragraph (6 lines → 5 at 412px),
+        a ~0.24 layout shift on phones. */}
     <link
       rel="preload"
       href="/fonts/geist-mono-600.woff2"
@@ -85,6 +94,17 @@ const personSchemaJson = JSON.stringify({
       type="font/woff2"
       crossorigin="anonymous"
     />
+    {
+      preloadSans && (
+        <link
+          rel="preload"
+          href="/fonts/geist-sans-400.woff2"
+          as="font"
+          type="font/woff2"
+          crossorigin="anonymous"
+        />
+      )
+    }
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#0f0f10" />
     {appStoreId && <meta name="apple-itunes-app" content={`app-id=${appStoreId}`} />}

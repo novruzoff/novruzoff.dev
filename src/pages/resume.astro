@@ -50,6 +50,7 @@ const roles = experience.map((entry) => {
   ogImage="/og/resume.png"
   ogImageAlt="“Resume” in large monospace type on a blue panel, beside four roles: Founding Developer at True Competency, Full Stack Developer & Team Lead at MindVista, Web Developer at SSMU, and Web Development Intern at ARB."
   personSchema={false}
+  preloadSans
 >
   <Header />
 
@@ -96,7 +97,7 @@ const roles = experience.map((entry) => {
     <section class="cv-xp" aria-labelledby="experience">
       <div class="cv-grid" data-tabs data-tabs-hover>
         <div class="cv-head">
-          <SectionHeader label="Experience" id="experience" meta={`${experience.length} roles`} />
+          <SectionHeader label="Experience" id="experience" />
         </div>
 
         {/* The tabs (from 1024px). Hidden without JS, where each role's row

@@ -3,17 +3,17 @@ import { join } from "node:path";
 
 // /resume content beyond experience.ts. Source of truth: Murad's CV.
 // Technology names keep their own casing; names are normally cased
-// (CLAUDE.md, Case). Skill-group labels are labels, so they stay lowercase.
+// (CLAUDE.md, Case), labels in sentence case.
 
 export type SkillGroup = { label: string; items: string[] };
 
 export const skills: SkillGroup[] = [
   {
-    label: "languages",
+    label: "Languages",
     items: ["TypeScript/JavaScript", "Python", "Swift", "Java", "SQL", "C"],
   },
   {
-    label: "frameworks & testing",
+    label: "Frameworks & testing",
     items: [
       "React",
       "Next.js",
@@ -28,7 +28,7 @@ export const skills: SkillGroup[] = [
     ],
   },
   {
-    label: "data & devops",
+    label: "Data & devops",
     items: [
       "PostgreSQL",
       "Supabase",
@@ -45,10 +45,10 @@ export const skills: SkillGroup[] = [
 export const education = {
   degree: "BSc Computer Science",
   school: "McGill University",
-  dates: "expected May 2027",
+  dates: "Expected May 2027",
 };
 
-// The PDF résumé: /resume shows "download pdf ↓" only when
+// The PDF résumé: /resume shows "Download PDF ↓" only when
 // public/murad-novruzov-resume.pdf exists at build time, so the link can
 // never point at a missing file. Drop the file in public/ and rebuild.
 const RESUME_PDF = "murad-novruzov-resume.pdf";

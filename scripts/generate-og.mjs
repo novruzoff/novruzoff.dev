@@ -31,7 +31,7 @@ const NAV = ["projects", "resume", "contact"];
 const HOME_GREETING = ["hi.", "I'm Murad (@novruzoff),", "a software engineer in canada."];
 const HOME_STATEMENT = "i build apps, websites, and other software.";
 // src/pages/contact.astro: the lead line, EMAIL, and the profiles' display values
-const CONTACT_LINE = "open to internships, contract work, and interesting problems.";
+const CONTACT_LINE = "Open to internships, contract work, and interesting problems.";
 const CONTACT_EMAIL = "murad@novruzoff.dev";
 const CONTACT_HANDLES = [
   "github.com/novruzoff",
@@ -40,7 +40,9 @@ const CONTACT_HANDLES = [
   "x.com/novruzoffmurad",
 ];
 // Card footer line (cards only)
-const BYLINE = "murad novruzov · software engineer";
+const BYLINE = "Murad Novruzov · Software engineer";
+// Each page's <h1> (src/pages/<slug>.astro), shown large on its card
+const PAGE_TITLES = { projects: "Projects", resume: "Resume", contact: "Contact" };
 
 // ── Data files ───────────────────────────────────────────────────────────────
 // Node 24 runs .ts directly (type stripping), but the data files use
@@ -74,7 +76,7 @@ const escape = (text) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#x27;");
 
-// "sep 2025 — present" → "2025 — present"; "jan 2026 — may 2026" → "2026".
+// "Sep 2025 — present" → "2025 — present"; "Jan 2026 — May 2026" → "2026".
 // The cards show years only; a range within one year collapses to that year.
 const years = (dates) => {
   const ends = dates
@@ -162,16 +164,16 @@ const pageCard = (faces, slug, side) => {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${faces}
 ${PAGE_CSS}</style></head><body>
 <div class="top"><span class="name">novruzoff</span><span class="links">${nav}</span></div>
-<div class="frame"><div class="p big"><h1>${slug}</h1></div><div class="p side">${side}</div></div>
+<div class="frame"><div class="p big"><h1>${PAGE_TITLES[slug]}</h1></div><div class="p side">${side}</div></div>
 <div class="bot"><span>${escape(BYLINE)}</span><b>novruzoff.dev/${slug}</b></div></body></html>`;
 };
 
 const sides = {
-  // Every project in projects.ts order: title · years.
+  // Every project in projects.ts order: name · years.
   projects:
     "<ul>" +
     projects
-      .map((p) => `<li><b>${escape(p.title)}</b> <span>· ${escape(years(p.dates))}</span></li>`)
+      .map((p) => `<li><b>${escape(p.name)}</b> <span>· ${escape(years(p.dates))}</span></li>`)
       .join("") +
     "</ul>",
   // Every role in experience.ts order: role over company.

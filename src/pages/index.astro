@@ -128,7 +128,7 @@ const PHOTO_B_CROPS: PanelCrop[] = [
             photoA ? (
               <PanelPhoto src={photoA} alt={PHOTO_A_ALT} crops={PHOTO_A_CROPS} priority />
             ) : (
-              <div class="placeholder" aria-hidden="true">photo a</div>
+              <div class="placeholder" aria-hidden="true">Photo A</div>
             )
           }
         </div>
@@ -176,12 +176,12 @@ const PHOTO_B_CROPS: PanelCrop[] = [
                   type="button"
                   class="loop-control"
                   data-loop-control
-                  aria-label="pause background video"
+                  aria-label="Pause background video"
                   hidden
                 />
               </>
             ) : (
-              <div class="placeholder" aria-hidden="true">video</div>
+              <div class="placeholder" aria-hidden="true">Video</div>
             )
           }
         </div>
@@ -195,7 +195,7 @@ const PHOTO_B_CROPS: PanelCrop[] = [
             photoB ? (
               <PanelPhoto src={photoB} alt={PHOTO_B_ALT} crops={PHOTO_B_CROPS} />
             ) : (
-              <div class="placeholder" aria-hidden="true">photo b</div>
+              <div class="placeholder" aria-hidden="true">Photo B</div>
             )
           }
         </div>
@@ -250,7 +250,7 @@ const PHOTO_B_CROPS: PanelCrop[] = [
 
         // The accessible name is the action a press would take.
         const render = () => {
-          const action = video.paused ? "play" : "pause";
+          const action = video.paused ? "Play" : "Pause";
           control.setAttribute("aria-label", `${action} background video`);
         };
 

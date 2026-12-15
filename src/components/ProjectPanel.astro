@@ -21,7 +21,7 @@ type Props = {
 const { project, priority = false } = Astro.props;
 
 // Screenshots are optional: src/assets/projects/<slug>.(png|jpg|jpeg|webp).
-// A missing file leaves the frame with a quiet "screenshot coming soon".
+// A missing file leaves the frame with a quiet "Screenshot coming soon".
 const shots = import.meta.glob<{ default: ImageMetadata }>(
   "../assets/projects/*.{png,jpg,jpeg,webp}",
   { eager: true },
@@ -59,10 +59,10 @@ const barLink = project.appStoreUrl
 // Every link the project has, in priority order. Lowercase labels, except
 // "App Store", which keeps Apple's casing (CLAUDE.md, Case).
 const links: { label: string; href: string }[] = [];
-if (project.caseStudyUrl) links.push({ label: "case study", href: project.caseStudyUrl });
-if (project.liveUrl) links.push({ label: "live", href: project.liveUrl });
+if (project.caseStudyUrl) links.push({ label: "Case study", href: project.caseStudyUrl });
+if (project.liveUrl) links.push({ label: "Live", href: project.liveUrl });
 if (project.appStoreUrl) links.push({ label: "App Store", href: project.appStoreUrl });
-if (project.repoUrl) links.push({ label: "repo", href: project.repoUrl });
+if (project.repoUrl) links.push({ label: "Repo", href: project.repoUrl });
 
 // Off-site links open in a new tab; pages on this site (/penknife) don't.
 const target = (url: string) =>
@@ -96,7 +96,7 @@ const stack = project.stack ?? [];
           decoding="async"
         />
       ) : (
-        <span class="pp-empty">screenshot coming soon</span>
+        <span class="pp-empty">Screenshot coming soon</span>
       )
     }
   </div>

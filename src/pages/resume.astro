@@ -1,6 +1,6 @@
 ---
 // /resume: a list with a hover preview (see CLAUDE.md, Document pages).
-//   intro: the heading, the about paragraph, and "download pdf ↓" when
+//   intro: the heading, the about paragraph, and "Download PDF ↓" when
 //          public/murad-novruzov-resume.pdf exists
 //   experience: from 1024px, a list of roles on the left (company, years)
 //          and a sticky panel on the right with the active role's title,
@@ -47,14 +47,14 @@ const roles = experience.map((entry) => {
   title="Resume — Murad Novruzov"
   description="Murad Novruzov's resume: founding developer at True Competency, full stack developer and team lead at MindVista, CS at McGill (expected May 2027)."
   ogImage="/og/resume.png"
-  ogImageAlt="“resume” in large monospace type on a blue panel, beside four roles: Founding Developer at True Competency, Full Stack Developer & Team Lead at MindVista, Web Developer at SSMU, and Web Development Intern at ARB."
+  ogImageAlt="“Resume” in large monospace type on a blue panel, beside four roles: Founding Developer at True Competency, Full Stack Developer & Team Lead at MindVista, Web Developer at SSMU, and Web Development Intern at ARB."
   personSchema={false}
 >
   <Header />
 
   <main class="wrap doc">
     <header class="doc-head cv-intro">
-      <h1>resume</h1>
+      <h1>Resume</h1>
       <p class="cv-about">
         I'm Murad Novruzov, a.k.a. novruzoff, a software developer in Montreal,
         born and raised in Baku. I'm in my final year of computer science at <a
@@ -69,7 +69,7 @@ const roles = experience.map((entry) => {
       {
         RESUME_PDF_URL && (
           // Label and arrow on the <a> line: whitespace would gap the arrow.
-          <a class="cv-pdf" href={RESUME_PDF_URL} download>download pdf<span aria-hidden="true"> ↓</span></a>
+          <a class="cv-pdf" href={RESUME_PDF_URL} download>Download PDF<span aria-hidden="true"> ↓</span></a>
         )
       }
     </header>
@@ -77,7 +77,7 @@ const roles = experience.map((entry) => {
     <section class="cv-xp" aria-labelledby="experience">
       <div class="cv-grid" data-tabs data-tabs-hover>
         <div class="cv-head">
-          <SectionHeader label="experience" id="experience" meta={`${experience.length} roles`} />
+          <SectionHeader label="Experience" id="experience" meta={`${experience.length} roles`} />
         </div>
 
         {/* The tabs (from 1024px). Hidden without JS, where each role's row
@@ -137,7 +137,7 @@ const roles = experience.map((entry) => {
                     // The accessible name is the phrase alone; the arrow is
                     // a visual cue (aria-hidden). Kept on the <a> line, since
                     // whitespace there would render as a gap.
-                    <a class="cv-more" href={`/projects#${r.project.slug}`}>view the {r.project.name} project<span aria-hidden="true"> →</span></a>
+                    <a class="cv-more" href={`/projects#${r.project.slug}`}>View the {r.project.name} project<span aria-hidden="true"> →</span></a>
                   )}
                 </div>
               </section>
@@ -150,7 +150,7 @@ const roles = experience.map((entry) => {
     {/* Skills and education: the list's row style, in the list's column. */}
     <div class="cv-lower">
       <section class="cv-section" aria-labelledby="skills">
-        <SectionHeader label="skills" id="skills" />
+        <SectionHeader label="Skills" id="skills" />
         <dl class="cv-skills">
           {
             skills.map((group) => (
@@ -170,7 +170,7 @@ const roles = experience.map((entry) => {
       </section>
 
       <section class="cv-section" aria-labelledby="education">
-        <SectionHeader label="education" id="education" />
+        <SectionHeader label="Education" id="education" />
         <div class="cv-edu">
           <div class="cv-edu-main">
             <span class="cv-edu-degree">{education.degree}</span>

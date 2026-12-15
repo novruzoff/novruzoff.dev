@@ -6,13 +6,15 @@
 //
 // Everything is in the HTML: without JS the sidebar is a plain list of
 // in-page links and every project is a stacked section, all readable.
-// The inline script at the end turns that into tabs or an accordion.
-// /projects#<slug> selects that project (the /resume links rely on it).
+// The shared script at the end (src/scripts/tabs.js) turns that into tabs
+// or an accordion. data-tabs-hash: /projects#<slug> selects that project
+// (the /resume links rely on it).
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import ProjectPanel from "../components/ProjectPanel.astro";
 import Footer from "../components/Footer.astro";
 import { projects } from "../data/projects";
+import tabsScript from "../scripts/tabs.js?raw";
 ---
 
 <Layout
@@ -29,13 +31,13 @@ import { projects } from "../data/projects";
       <h1>projects</h1>
     </header>
 
-    <div class="pj" data-pj>
+    <div class="pj" data-tabs data-tabs-hash>
       <nav class="pj-side" aria-label="Projects">
-        <ul class="pj-tabs">
+        <ul class="pj-tabs" data-tabs-list>
           {
             projects.map((p) => (
               <li>
-                <a class="pj-tab" id={`tab-${p.slug}`} href={`#${p.slug}`}>
+                <a class="pj-tab" id={`tab-${p.slug}`} href={`#${p.slug}`} data-tab>
                   <span class="pj-name">{p.name}</span>
                   <span class="pj-type">{p.type}</span>
                 </a>
@@ -48,12 +50,13 @@ import { projects } from "../data/projects";
       <div class="pj-panels">
         {
           projects.map((p, i) => (
-            <section class="pj-item" id={p.slug}>
+            <section class="pj-item" id={p.slug} data-item>
               {/* The accordion row (under 1024px). Hidden until the script
                   runs: without JS there's nothing to expand. */}
-              <h2 class="pj-acc-h" hidden>
+              <h2 class="pj-acc-h" hidden data-js-only>
                 <button
                   class="pj-acc"
+                  data-acc
                   id={`acc-${p.slug}`}
                   type="button"
                   aria-expanded="false"
@@ -63,7 +66,7 @@ import { projects } from "../data/projects";
                   <span class="pj-type">{p.type}</span>
                 </button>
               </h2>
-              <div class="pj-panel" id={`panel-${p.slug}`}>
+              <div class="pj-panel" id={`panel-${p.slug}`} data-panel>
                 <ProjectPanel project={p} priority={i === 0} />
               </div>
             </section>
@@ -72,110 +75,10 @@ import { projects } from "../data/projects";
       </div>
     </div>
 
-    {/* Tabs (≥1024px) or accordion (<1024px) over the same panels; one
-        project is selected at a time (`cur`; -1 is "all closed", which only
-        the accordion allows). From 1024px the sidebar is an ARIA vertical
-        tablist with a roving tabindex: arrows, Home and End move and select.
-        Selecting replaces the URL's hash (#slug) without scrolling or adding
-        history; a #slug on load or on hashchange selects and scrolls to it.
-        It runs right after the markup, before first paint, so the stacked
-        no-JS layout never flashes. Inline and unminified: it's small. */}
-    <script is:inline>
-      (function () {
-        var root = document.querySelector("[data-pj]");
-        var list = root.querySelector(".pj-tabs");
-        var all = function (s) { return [].slice.call(root.querySelectorAll(s)); };
-        var tabs = all(".pj-tab"), accs = all(".pj-acc"), panels = all(".pj-panel"), items = all(".pj-item");
-        var wide = matchMedia("(min-width: 1024px)");
-        var still = matchMedia("(prefers-reduced-motion: reduce)");
-        var cur = 0;
-
-        list.setAttribute("role", "tablist");
-        list.setAttribute("aria-orientation", "vertical");
-        tabs.forEach(function (t, i) {
-          t.parentNode.setAttribute("role", "presentation");
-          t.setAttribute("role", "tab");
-          t.setAttribute("aria-controls", panels[i].id);
-        });
-        accs.forEach(function (a) { a.parentNode.hidden = false; });
-        root.setAttribute("data-js", "");
-
-        function render() {
-          var w = wide.matches;
-          if (w && cur < 0) cur = 0;
-          panels.forEach(function (p, i) {
-            var on = i === cur;
-            p.hidden = !on;
-            p.setAttribute("role", w ? "tabpanel" : "region");
-            p.setAttribute("aria-labelledby", (w ? tabs : accs)[i].id);
-            if (w) p.tabIndex = 0; else p.removeAttribute("tabindex");
-            tabs[i].setAttribute("aria-selected", on);
-            tabs[i].tabIndex = on ? 0 : -1;
-            accs[i].setAttribute("aria-expanded", on);
-          });
-        }
-
-        function show(i, fromUrl) {
-          if (i === cur) return;
-          cur = i;
-          render();
-          if (!fromUrl) history.replaceState(null, "", i < 0 ? location.pathname + location.search : "#" + items[i].id);
-          if (i >= 0 && !still.matches) panels[i].animate({ opacity: [0, 1] }, { duration: 150, easing: "ease-out" });
-        }
-
-        function fromHash() {
-          var id = decodeURIComponent(location.hash.slice(1));
-          for (var i = 0; i < items.length; i++) if (items[i].id === id) return i;
-          return -1;
-        }
-
-        tabs.forEach(function (t, i) {
-          t.addEventListener("click", function (e) {
-            e.preventDefault();
-            show(i);
-            // Switching from far down a long panel: bring the new one's top back.
-            if (items[i].getBoundingClientRect().top < 76) items[i].scrollIntoView();
-          });
-        });
-
-        list.addEventListener("keydown", function (e) {
-          var n = tabs.length, i = tabs.indexOf(document.activeElement), j;
-          if (i < 0) return;
-          if (e.key === "ArrowDown" || e.key === "ArrowRight") j = (i + 1) % n;
-          else if (e.key === "ArrowUp" || e.key === "ArrowLeft") j = (i - 1 + n) % n;
-          else if (e.key === "Home") j = 0;
-          else if (e.key === "End") j = n - 1;
-          else if (e.key === " ") j = i;
-          else return;
-          e.preventDefault();
-          tabs[j].focus();
-          show(j);
-        });
-
-        // Opening a row closes the one above it, which would pull this row
-        // up the screen: scroll by the difference so it stays put.
-        accs.forEach(function (a, i) {
-          a.addEventListener("click", function () {
-            var top = a.getBoundingClientRect().top;
-            show(i === cur ? -1 : i);
-            scrollBy(0, a.getBoundingClientRect().top - top);
-          });
-        });
-
-        var start = fromHash();
-        cur = start < 0 ? 0 : start;
-        render();
-        if (start >= 0) items[start].scrollIntoView();
-
-        addEventListener("hashchange", function () {
-          var i = fromHash();
-          if (i < 0) return;
-          show(i, true);
-          items[i].scrollIntoView();
-        });
-        wide.addEventListener("change", render);
-      })();
-    </script>
+    {/* Tabs from 1024px, an accordion below; see src/scripts/tabs.js. Inlined
+        (comment lines stripped) so it runs right after this markup, before
+        first paint. */}
+    <script is:inline set:html={tabsScript.replace(/^\s*\/\/.*\n/gm, "")} />
   </main>
 
   <Footer />

@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 // /resume content beyond experience.ts. Source of truth: Murad's CV.
-// Technology names keep their own casing (CLAUDE.md, Case).
+// Technology names keep their own casing; names are normally cased
+// (CLAUDE.md, Case). Skill-group labels are labels, so they stay lowercase.
 
 export type SkillGroup = { label: string; items: string[] };
 
@@ -39,12 +43,15 @@ export const skills: SkillGroup[] = [
 ];
 
 export const education = {
-  degree: "BSc computer science",
-  school: "McGill university",
-  dates: "expected may 2027",
+  degree: "BSc Computer Science",
+  school: "McGill University",
+  dates: "expected May 2027",
 };
 
-// Site-relative path to a PDF résumé (e.g. "/murad-novruzov-resume.pdf" in
-// public/). /resume shows a download link only when this is set. There is
-// no PDF yet; don't point this at a file that doesn't exist.
-export const RESUME_PDF_URL: string | undefined = undefined;
+// The PDF résumé: /resume shows "download pdf ↓" only when
+// public/murad-novruzov-resume.pdf exists at build time, so the link can
+// never point at a missing file. Drop the file in public/ and rebuild.
+const RESUME_PDF = "murad-novruzov-resume.pdf";
+export const RESUME_PDF_URL: string | undefined = existsSync(join(process.cwd(), "public", RESUME_PDF))
+  ? `/${RESUME_PDF}`
+  : undefined;

@@ -1,7 +1,7 @@
 export type Experience = {
   role: string;
   company: string;
-  /** "sep 2025 — present". A role whose dates contain "present" is current. */
+  /** "Sep 2025 — present". A role whose dates contain "present" is current. */
   dates: string;
   location?: string;
   /** One or two short, high-impact bullets for /resume. The detail lives on /projects. */
@@ -10,48 +10,49 @@ export type Experience = {
   projectSlug?: string;
 };
 
-// Source of truth: Murad's CV. Lowercase per CLAUDE.md (acronyms and
-// product names keep their casing). Dates: three-letter month, em dash.
+// Source of truth: Murad's CV. Normal case per CLAUDE.md (Case): names,
+// job titles and places capitalized, bullets in sentence case, acronyms and
+// product names as written. Dates: three-letter month, em dash.
 // The bullets are deliberately short; don't copy the project detail here.
 export const experience: Experience[] = [
   {
-    role: "founding developer",
-    company: "true competency",
-    dates: "sep 2025 — present",
-    location: "montreal, canada",
+    role: "Founding Developer",
+    company: "True Competency",
+    dates: "Sep 2025 — present",
+    location: "Montreal, Canada",
     highlights: [
-      "sole developer of a production cardiology-training platform (100 clinician profiles, 99.9% uptime).",
-      "five-figure APSC contract; backed by vitruvius venture studio.",
+      "Sole developer of a production cardiology-training platform (100 clinician profiles, 99.9% uptime).",
+      "Five-figure APSC contract; backed by Vitruvius Venture Studio.",
     ],
     projectSlug: "true-competency",
   },
   {
-    role: "full stack developer & team lead",
-    company: "mindvista",
-    dates: "nov 2024 — present",
-    location: "montreal, canada",
+    role: "Full Stack Developer & Team Lead",
+    company: "MindVista",
+    dates: "Nov 2024 — present",
+    location: "Montreal, Canada",
     highlights: [
-      "leading a 3-person team.",
-      "migrated off WordPress (Lighthouse SEO 54→92, infrastructure cost −97%).",
+      "Leading a 3-person team.",
+      "Migrated off WordPress (Lighthouse SEO 54→92, infrastructure cost −97%).",
     ],
     projectSlug: "mindvista",
   },
   {
-    role: "web developer",
+    role: "Web Developer",
     company: "SSMU",
-    dates: "jul 2025 — may 2026",
-    location: "montreal, canada",
-    highlights: ["built 20 club websites and maintained 250+ across the org."],
+    dates: "Jul 2025 — May 2026",
+    location: "Montreal, Canada",
+    highlights: ["Built 20 club websites and maintained 250+ across the org."],
     projectSlug: "ssmu-websites",
   },
   {
-    role: "web development intern",
-    company: "ARB (azerbaijan republic broadcaster)",
-    dates: "jun 2023 — aug 2023",
-    location: "baku, azerbaijan",
+    role: "Web Development Intern",
+    company: "ARB (Azerbaijan Republic Broadcaster)",
+    dates: "Jun 2023 — Aug 2023",
+    location: "Baku, Azerbaijan",
     highlights: [
-      "resolved 30+ backlogged bugs (~40% fewer user-facing errors).",
-      "improved page load by 15%; PageSpeed 61→74.",
+      "Resolved 30+ backlogged bugs (~40% fewer user-facing errors).",
+      "Improved page load by 15%; PageSpeed 61→74.",
     ],
   },
 ];

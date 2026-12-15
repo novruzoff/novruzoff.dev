@@ -1,15 +1,46 @@
 ---
-// /resume: the lean version. About, a timeline of roles with one or two
-// bullets each (each linking to its /projects entry for the detail),
-// skills, education. Don't repeat project detail here; /projects carries
-// it. Static: no JS, no reveals.
+// /resume: a list with a hover preview (see CLAUDE.md, Document pages).
+//   intro: the heading, the about paragraph, and "download pdf ↓" when
+//          public/murad-novruzov-resume.pdf exists
+//   experience: from 1024px, a list of roles on the left (company, years)
+//          and a sticky panel on the right with the active role's title,
+//          company · dates · location, bullets and project link. Hover or
+//          focus picks the role (tabs). Below 1024px each row is an
+//          accordion that opens the same details underneath it.
+//   skills and education: rows in the list's style, no interaction.
+// Without JS every role is a row with its details right under it. The
+// interaction is the shared tabs script (src/scripts/tabs.js) with
+// data-tabs-hover; /projects runs the same one with data-tabs-hash.
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import SectionHeader from "../components/SectionHeader.astro";
-import ExperienceRow from "../components/ExperienceRow.astro";
 import Footer from "../components/Footer.astro";
 import { experience } from "../data/experience";
+import { projects } from "../data/projects";
 import { skills, education, RESUME_PDF_URL } from "../data/resume";
+import tabsScript from "../scripts/tabs.js?raw";
+
+// The list shows years, the panel the full dates: "Sep 2025 — present" →
+// "2025 — present", "Jul 2025 — May 2026" → "2025 — 2026", a range inside
+// one year → that year.
+const years = (dates: string) => {
+  const [from, to] = dates.split(" — ");
+  const year = (s: string) => s.match(/\d{4}/)?.[0] ?? s;
+  if (!to) return year(from);
+  const a = year(from);
+  const b = /present/i.test(to) ? "present" : year(to);
+  return a === b ? a : `${a} — ${b}`;
+};
+
+// One entry per role, with what the list, the accordion and the panel need.
+// The list shows the company up to its parenthetical ("ARB (Azerbaijan
+// Republic Broadcaster)" → "ARB"); the panel's meta line has the full name.
+const roles = experience.map((entry) => {
+  const short = entry.company.split(" (")[0];
+  const key = short.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const project = entry.projectSlug ? projects.find((p) => p.slug === entry.projectSlug) : undefined;
+  return { ...entry, short, key, years: years(entry.dates), project };
+});
 ---
 
 <Layout
@@ -22,225 +53,481 @@ import { skills, education, RESUME_PDF_URL } from "../data/resume";
   <Header />
 
   <main class="wrap doc">
-    <header class="doc-head">
+    <header class="doc-head cv-intro">
       <h1>resume</h1>
-      <p class="meta mono">
-        the short version. the detail is on <a href="/projects">/projects</a>
-        {
-          RESUME_PDF_URL && (
-            <>
-              {" · "}
-              <a href={RESUME_PDF_URL} download>download pdf</a>
-            </>
-          )
-        }
+      <p class="cv-about">
+        I'm Murad Novruzov, a.k.a. novruzoff, a software developer in Montreal,
+        born and raised in Baku. I'm in my final year of computer science at <a
+          href="https://mcgill.ca"
+          target="_blank"
+          rel="noreferrer noopener">McGill</a>, and I'm the founding developer at <a
+          href="https://truecompetency.com"
+          target="_blank"
+          rel="noreferrer noopener">True Competency</a>. Most of my other work
+        is full-stack web.
       </p>
+      {
+        RESUME_PDF_URL && (
+          // Label and arrow on the <a> line: whitespace would gap the arrow.
+          <a class="cv-pdf" href={RESUME_PDF_URL} download>download pdf<span aria-hidden="true"> ↓</span></a>
+        )
+      }
     </header>
 
-    {/* Four sections in reading order (about, experience, skills,
-        education): that's the single-column order below 1024px and what
-        assistive tech gets. From 1024px the grid moves experience into a
-        right-hand column beside the other three (see the style below). */}
-    <div class="resume-grid">
-    <section class="section resume-about" aria-labelledby="about">
-      <SectionHeader label="about" id="about" />
-      <div class="prose">
-        <p>
-          i'm murad novruzov, a.k.a. novruzoff, a software developer in montreal,
-          born and raised in baku. i'm in my final year of computer science at <a
-            href="https://mcgill.ca"
-            target="_blank"
-            rel="noreferrer noopener">McGill</a>, and i'm the founding developer at <a
-            href="https://truecompetency.com"
-            target="_blank"
-            rel="noreferrer noopener">true competency</a>. most of my other work
-          is full-stack web.
-        </p>
-      </div>
-    </section>
-
-    <section class="section resume-xp" aria-labelledby="experience">
-      <SectionHeader label="experience" id="experience" meta={`${experience.length} roles`} />
-      <ol class="timeline">
-        {experience.map((entry) => <ExperienceRow experience={entry} />)}
-      </ol>
-    </section>
-
-    <section class="section resume-skills" aria-labelledby="skills">
-      <SectionHeader label="skills" id="skills" />
-      <dl class="skills">
-        {
-          skills.map((group) => (
-            <div>
-              <dt>{group.label}</dt>
-              <dd>
-                <ul>
-                  {group.items.map((item) => <li>{item}</li>)}
-                </ul>
-              </dd>
-            </div>
-          ))
-        }
-      </dl>
-    </section>
-
-    <section class="section resume-edu" aria-labelledby="education">
-      <SectionHeader label="education" id="education" />
-      <div class="education">
-        <div class="edu-main">
-          <span class="edu-degree">{education.degree}</span>
-          <span class="edu-school">{education.school}</span>
+    <section class="cv-xp" aria-labelledby="experience">
+      <div class="cv-grid" data-tabs data-tabs-hover>
+        <div class="cv-head">
+          <SectionHeader label="experience" id="experience" meta={`${experience.length} roles`} />
         </div>
-        <span class="edu-dates">{education.dates}</span>
+
+        {/* The tabs (from 1024px). Hidden without JS, where each role's row
+            and details render together below instead. */}
+        <div class="cv-tabs" data-tabs-list aria-label="Roles">
+          {
+            roles.map((r) => (
+              <button class="cv-row cv-tab" id={`cv-tab-${r.key}`} type="button" data-tab>
+                <span class="cv-name">{r.short}</span>
+                <span class="cv-years">{r.years}</span>
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="cv-panels">
+          {
+            roles.map((r) => (
+              <section class="cv-item" id={`role-${r.key}`} data-item>
+                {/* The row above the details: a plain heading without JS,
+                    the accordion button under 1024px with it. From 1024px
+                    the tabs replace both. */}
+                <h3 class="cv-item-head">
+                  <span class="cv-row" data-no-js>
+                    <span class="cv-name">{r.short}</span>
+                    <span class="cv-years">{r.years}</span>
+                  </span>
+                  <button
+                    class="cv-row cv-acc"
+                    id={`cv-acc-${r.key}`}
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls={`cv-panel-${r.key}`}
+                    hidden
+                    data-js-only
+                    data-acc
+                  >
+                    <span class="cv-name">{r.short}</span>
+                    <span class="cv-years">{r.years}</span>
+                  </button>
+                </h3>
+                <div class="cv-panel" id={`cv-panel-${r.key}`} data-panel>
+                  <p class="cv-role">{r.role}</p>
+                  <p class="cv-meta">
+                    <span>{r.company}</span>
+                    <span>{r.dates}</span>
+                    {r.location && <span>{r.location}</span>}
+                  </p>
+                  {r.highlights && (
+                    <ul class="cv-bullets">
+                      {r.highlights.map((line) => (
+                        <li>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {r.project && (
+                    // The accessible name is the phrase alone; the arrow is
+                    // a visual cue (aria-hidden). Kept on the <a> line, since
+                    // whitespace there would render as a gap.
+                    <a class="cv-more" href={`/projects#${r.project.slug}`}>view the {r.project.name} project<span aria-hidden="true"> →</span></a>
+                  )}
+                </div>
+              </section>
+            ))
+          }
+        </div>
       </div>
     </section>
+
+    {/* Skills and education: the list's row style, in the list's column. */}
+    <div class="cv-lower">
+      <section class="cv-section" aria-labelledby="skills">
+        <SectionHeader label="skills" id="skills" />
+        <dl class="cv-skills">
+          {
+            skills.map((group) => (
+              <div class="cv-skill">
+                <dt>{group.label}</dt>
+                <dd>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li>{item}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="cv-section" aria-labelledby="education">
+        <SectionHeader label="education" id="education" />
+        <div class="cv-edu">
+          <div class="cv-edu-main">
+            <span class="cv-edu-degree">{education.degree}</span>
+            <span class="cv-edu-school">{education.school}</span>
+          </div>
+          <span class="cv-years">{education.dates}</span>
+        </div>
+      </section>
     </div>
+
+    {/* Inlined (comment lines stripped) so it runs right after the markup,
+        before first paint. */}
+    <script is:inline set:html={tabsScript.replace(/^\s*\/\/.*\n/gm, "")} />
   </main>
 
   <Footer />
 </Layout>
 
 <style>
-  /* ── Layout ───────────────────────────────────────────────
-     Below 1024px: one column in reading order, each section capped at
-     --measure like the rest of the document pages. From 1024px: two
-     columns across the full page edges (the same edges as the header and
-     the /projects grid): about, skills and education on the left,
-     experience on the right spanning all three rows. 40/60, then 50/50
-     from 1600px, where 60% would stretch the timeline past ~900px and
-     pull each date away from its role again. Paragraphs keep their 70ch
-     cap inside a column. */
-  .doc > .resume-grid {
+  /* ── Columns ──────────────────────────────────────────────
+     From 1024px the experience block, skills and education share one
+     column grid: the list (and the rows below it) on the left, the sticky
+     panel on the right. Equal halves up to 1440px; from there the list
+     stops at 640px so a role's years never drift far from its name, and
+     the panel takes the rest (its text is capped at ~70 characters). */
+  .doc > .cv-xp {
     max-width: none;
   }
-  .resume-grid > .section {
+  .cv-xp,
+  .cv-lower {
+    --cv-cols: minmax(0, 1fr) minmax(0, 1fr);
+    --cv-gap: clamp(40px, 4vw, 72px);
+  }
+  @media (min-width: 1440px) {
+    .cv-xp,
+    .cv-lower {
+      --cv-cols: minmax(0, 640px) minmax(0, 1fr);
+    }
+  }
+  /* Below 1024px everything is one column, capped like other documents
+     (.cv-lower gets the cap from .doc > *). */
+  .cv-grid {
     max-width: var(--measure);
   }
-  @media (min-width: 1024px) {
-    .resume-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-      grid-template-areas:
-        "about  xp"
-        "skills xp"
-        "edu    xp";
-      /* The last row takes any spare height, so the left column stays
-         packed at the top when the timeline is the taller side. */
-      grid-template-rows: auto auto 1fr;
-      align-items: start;
-      column-gap: clamp(40px, 4vw, 72px);
-    }
-    .resume-grid > .section {
-      max-width: none;
-    }
-    .resume-about {
-      grid-area: about;
-    }
-    .resume-xp {
-      grid-area: xp;
-    }
-    .resume-skills {
-      grid-area: skills;
-    }
-    .resume-edu {
-      grid-area: edu;
-    }
-  }
-  @media (min-width: 1600px) {
-    .resume-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-  }
 
-  /* A link inside a line of text needs more than color to stand out (WCAG
-     1.4.1): --accent vs the line's grey is only 1.15:1. The underline is
-     the one the prose links use. */
-  .doc-head .meta a {
+  /* ── Intro ────────────────────────────────────────────── */
+
+  /* Geist Sans at 16px / 1.55, 88% white (14.79:1), 32em ≈ 70 characters,
+     the same reading text as the /projects descriptions. */
+  .cv-about {
+    max-width: 32em;
+    margin-top: 16px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+    text-wrap: pretty;
+  }
+  /* A link inside a line of text needs more than colour (WCAG 1.4.1):
+     the prose underline. */
+  .cv-about a {
     color: var(--accent);
     border-bottom: 0.5px solid var(--accent-border);
     transition: color 180ms var(--ease-out-expo);
   }
-  .doc-head .meta a:hover {
+  .cv-about a:hover,
+  .cv-about a:focus-visible {
+    color: var(--text-primary);
+  }
+  .cv-pdf {
+    display: inline-block;
+    margin-top: 12px;
+    padding-block: 6px;
+    font-size: 13px;
+    color: var(--accent);
+    transition: color 180ms var(--ease-out-expo);
+  }
+  .cv-pdf:hover,
+  .cv-pdf:focus-visible {
     color: var(--text-primary);
   }
 
-  /* The timeline sits a little below the header rule, like the old
-     home page's section. */
-  .timeline {
-    margin-top: 6px;
+  /* ── Rows (the list, the accordion, skills, education) ─── */
+
+  .cv-xp {
+    margin-top: clamp(40px, 6vw, 64px);
+  }
+  .cv-tabs {
+    display: none;
   }
 
-  /* Label column | items. 200px fits "infrastructure & security"
-     (25 chars = 165px at 11px) on one line. Stacks under 560px. */
-  .skills {
-    margin-top: 16px;
+  /* Company left, years right, a 0.5px divider under each. Inactive rows
+     are --text-secondary; the active one is --text-primary with the
+     company in --accent (5.41:1). */
+  .cv-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: baseline;
+    width: 100%;
+    padding: 16px 0 14px;
+    border-bottom: 0.5px solid var(--border-subtle);
+    text-align: left;
+    color: var(--text-secondary);
   }
-  .resume-skills {
+  .cv-name {
+    font-size: clamp(24px, 1.6vw + 16px, 32px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    transition: color 180ms var(--ease-out-expo);
+  }
+  .cv-years {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .cv-tab,
+  .cv-acc {
+    cursor: pointer;
+  }
+  .cv-tab[aria-selected="true"],
+  .cv-acc[aria-expanded="true"],
+  .cv-tab[aria-selected="true"] .cv-years,
+  .cv-acc[aria-expanded="true"] .cv-years {
+    color: var(--text-primary);
+  }
+  .cv-tab[aria-selected="true"] .cv-name,
+  .cv-acc[aria-expanded="true"] .cv-name {
+    color: var(--accent);
+  }
+  @media (hover: hover) {
+    .cv-acc:hover .cv-name {
+      color: var(--text-primary);
+    }
+  }
+  /* Without JS the row is a plain heading over its details. */
+  .cv-row[data-no-js] {
+    color: var(--text-primary);
+  }
+
+  .cv-item-head {
+    font: inherit;
+  }
+  .cv-panels {
+    border-top: 0.5px solid var(--border-subtle);
+  }
+
+  /* ── The details (panel from 1024px, under the row below) ── */
+
+  .cv-panel {
+    padding: 14px 0 28px;
+  }
+  .cv-role {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+  .cv-meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .cv-meta span:not(:last-child)::after {
+    content: "·";
+    content: "·" / "";
+    margin-inline: 8px;
+    color: var(--text-tertiary);
+  }
+  /* Same reading text as the intro, with a hanging, decorative "-". */
+  .cv-bullets {
+    max-width: 32em;
+    margin-top: 18px;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .cv-bullets li {
+    position: relative;
+    padding-left: 1.25em;
+    text-wrap: pretty;
+  }
+  .cv-bullets li + li {
+    margin-top: 10px;
+  }
+  .cv-bullets li::before {
+    content: "-";
+    content: "-" / "";
+    position: absolute;
+    left: 0;
+    color: var(--text-tertiary);
+  }
+  /* 6px of block padding: ~31px tall (WCAG 2.5.8). */
+  .cv-more {
+    display: inline-block;
+    margin-top: 14px;
+    padding-block: 6px;
+    font-size: 13px;
+    color: var(--accent);
+    transition: color 180ms var(--ease-out-expo);
+  }
+  .cv-more:hover,
+  .cv-more:focus-visible {
+    color: var(--text-primary);
+  }
+
+  /* ── From 1024px: list | sticky panel ─────────────────── */
+
+  @media (min-width: 1024px) {
+    .cv-grid,
+    .doc > .cv-lower {
+      max-width: none;
+    }
+    .cv-grid[data-js] {
+      display: grid;
+      grid-template-columns: var(--cv-cols);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--cv-gap);
+      align-items: start;
+    }
+    .cv-grid[data-js] .cv-head {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .cv-grid[data-js] .cv-tabs {
+      display: block;
+      grid-column: 1;
+      grid-row: 2;
+      border-top: 0.5px solid var(--border-subtle);
+    }
+    /* The panel column starts level with the list and stays in view while
+       the page scrolls (under the 52px header, 24px clear). */
+    .cv-grid[data-js] .cv-panels {
+      grid-column: 2;
+      grid-row: 2;
+      position: sticky;
+      top: 76px;
+      /* The content is ~70 characters wide; past 720px the frame would
+         just be empty space (it reached 1160px at 1920). */
+      max-width: 720px;
+      border-top: 0;
+    }
+    .cv-grid[data-js] .cv-item-head {
+      display: none;
+    }
+    .cv-grid[data-js] .cv-panel {
+      padding: 22px 24px 24px;
+      border: 0.5px solid var(--border-subtle);
+      border-radius: 6px;
+    }
+
+    /* Skills and education sit in the list's column. */
+    .cv-lower {
+      display: grid;
+      grid-template-columns: var(--cv-cols);
+      column-gap: var(--cv-gap);
+    }
+    .cv-lower > * {
+      grid-column: 1;
+    }
+  }
+
+  /* Under 480px the years go under the company, so a long name and the
+     years never squeeze each other. */
+  @media (max-width: 479px) {
+    .cv-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 4px;
+    }
+  }
+
+  /* ── Skills and education ─────────────────────────────── */
+
+  .cv-lower {
+    margin-top: clamp(40px, 6vw, 64px);
+  }
+  .cv-section + .cv-section {
+    margin-top: clamp(40px, 6vw, 56px);
+  }
+  .cv-skills {
+    border-top: 0.5px solid var(--border-subtle);
     container-type: inline-size;
   }
-  .skills > div {
+  /* Label | items, a divider under each; the label sits above its items
+     when the row is narrower than 500px. 176px fits "frameworks & testing"
+     (20 characters, 168px at 14px) and leaves the languages one line in
+     the 640px list column (at 200px, "C" wrapped alone). */
+  .cv-skill {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 4px 16px;
     align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 0.5px solid var(--border-subtle);
   }
-  .skills > div + div {
-    margin-top: 12px;
+  @container (min-width: 500px) {
+    .cv-skill {
+      grid-template-columns: 176px minmax(0, 1fr);
+    }
   }
-  .skills dt {
-    font-size: 11px;
-    color: var(--text-tertiary);
+  .cv-skill dt {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
   }
-  .skills dd ul {
+  .cv-skill dd ul {
     display: flex;
     flex-wrap: wrap;
     font-size: 13px;
     line-height: 1.7;
     color: var(--text-secondary);
   }
-  /* Separator after each item but the last, so a wrapped line ends on a
-     dot instead of starting with one. Decorative: not announced. */
-  .skills li:not(:last-child)::after {
+  /* Separator after each item but the last, so a wrapped line never
+     starts with one. Decorative: not announced. */
+  .cv-skill li:not(:last-child)::after {
     content: "·";
     content: "·" / "";
     margin-inline: 8px;
     color: var(--text-tertiary);
   }
-  /* Label beside items only when the section is wide enough: the skills
-     section can be the narrow left column (≈380px at 1024px) or a phone,
-     where the label sits above its items instead. */
-  @container (min-width: 500px) {
-    .skills > div {
-      grid-template-columns: 200px minmax(0, 1fr);
-    }
-  }
 
-  /* Same shape as a timeline node, without the line: degree over school
-     on the left, date on the right. */
-  .education {
+  /* One row: degree over school, the date on the right. */
+  .cv-edu {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 18px;
+    column-gap: 16px;
     align-items: baseline;
-    margin-top: 16px;
+    padding: 16px 0 14px;
+    border-top: 0.5px solid var(--border-subtle);
+    border-bottom: 0.5px solid var(--border-subtle);
   }
-  .edu-main {
+  .cv-edu-main {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
   }
-  .edu-degree {
-    font-size: 14px;
+  .cv-edu-degree {
+    font-size: clamp(24px, 1.6vw + 16px, 32px);
     font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     color: var(--text-primary);
   }
-  .edu-school {
+  .cv-edu-school {
     font-size: 14px;
     color: var(--text-secondary);
   }
-  .edu-dates {
-    font-size: 11px;
-    color: var(--text-tertiary);
-    white-space: nowrap;
+  @media (max-width: 479px) {
+    .cv-edu {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 6px;
+    }
   }
 </style>
